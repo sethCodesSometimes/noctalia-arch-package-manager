@@ -1,0 +1,204 @@
+# Arch Packages — search the pacman repositories and the AUR from the launcher,
+# read what a package is, and install or remove it.
+#
+# Shape of the thing:
+#
+#   service.luau   builds a tab separated index of every repository package
+#                  (name, repo, version, installed, explicit, description) into
+#                  the plugin data dir, and runs the privileged transactions.
+#   provider.luau  answers /pkg queries. It never scans the index itself: the
+#                  scan runs natively (fzf --filter, or grep as a fallback) and
+#                  Luau only ever parses the few dozen rows that come back,
+#                  because a plugin callback is capped at 25 ms of CPU.
+#
+# The index is a plain TSV on purpose. fzf, grep and awk all read it directly,
+# so filtering, ranking and mode filters stay in C-speed tools and no callback
+# ever has to hold 90k packages in Luau memory.
+#
+# AUR packages are searched live over the public RPC instead: the full AUR
+# metadata dump is 10 MB gzipped, and parsing that in a plugin is neither fast
+# nor fresh. Official repositories are indexed locally and therefore work
+# offline; the AUR half needs the network and degrades to a hint when it is
+# unreachable.
+
+id           = "seth/arch-pkgs"
+name         = "Arch Packages"
+version      = "0.1.0"
+plugin_api   = 24
+author       = "seth"
+license      = "MIT"
+icon         = "package"
+description  = "Search pacman repositories and the AUR from the launcher, read package details, and install or remove."
+tags         = ["arch", "launcher", "system", "utility"]
+# Every command this plugin shells out to. expac and fzf are optional at
+# runtime (there are fallbacks), the rest are required for the features that
+# use them; see README.md for the exact per-feature mapping.
+dependencies = ["pacman", "expac", "fzf", "grep", "awk", "sed", "mv", "sudo", "xdg-open", "pkexec"]
+
+# --- Search ----------------------------------------------------------------
+#
+# fzf is the primary engine: it is the same fuzzy matcher elephant uses for its
+# pacman provider, and it ranks a 90k row index in roughly 50 ms. grep is the
+# fallback for a machine without fzf; it only finds substrings, so "ffox" will
+# not find firefox there. "auto" picks fzf when it is on PATH.
+[[setting]]
+key            = "search_engine"
+type           = "select"
+label_key      = "settings.search_engine.label"
+description_key = "settings.search_engine.description"
+default        = "auto"
+options = [
+  { value = "auto", label_key = "settings.search_engine.options.auto" },
+  { value = "fzf", label_key = "settings.search_engine.options.fzf" },
+  { value = "grep", label_key = "settings.search_engine.options.grep" },
+]
+
+# How many package rows the launcher shows per query. AUR rows share the same
+# budget as repository rows.
+[[setting]]
+key            = "result_limit"
+type           = "int"
+label_key      = "settings.result_limit.label"
+description_key = "settings.result_limit.description"
+default        = 30
+min            = 5
+max            = 60
+
+# --- AUR -------------------------------------------------------------------
+#
+# The AUR half queries aur.archlinux.org over HTTPS on every search. Turning it
+# off leaves a purely local, offline repository search.
+[[setting]]
+key            = "aur_enabled"
+type           = "bool"
+label_key      = "settings.aur_enabled.label"
+description_key = "settings.aur_enabled.description"
+default        = true
+
+# Which AUR helper installs and builds AUR packages. "auto" picks paru, then
+# yay. "off" hides AUR install actions and leaves search enabled.
+[[setting]]
+key            = "aur_helper"
+type           = "select"
+label_key      = "settings.aur_helper.label"
+description_key = "settings.aur_helper.description"
+default        = "auto"
+options = [
+  { value = "auto", label_key = "settings.aur_helper.options.auto" },
+  { value = "paru", label_key = "settings.aur_helper.options.paru" },
+  { value = "yay", label_key = "settings.aur_helper.options.yay" },
+  { value = "off", label_key = "settings.aur_helper.options.off" },
+]
+
+# --- Installing ------------------------------------------------------------
+#
+# terminal opens a terminal window running the command through sudo, so the
+# user can answer a password prompt and watch an AUR build; it is the default.
+# polkit instead runs pacman (or the AUR helper, with --sudo pkexec) behind
+# Noctalia's own authentication agent, so the prompt looks like the rest of the
+# shell but the transaction stays out of sight.
+[[setting]]
+key            = "install_mode"
+type           = "select"
+label_key      = "settings.install_mode.label"
+description_key = "settings.install_mode.description"
+default        = "terminal"
+options = [
+  { value = "terminal", label_key = "settings.install_mode.options.terminal" },
+  { value = "polkit", label_key = "settings.install_mode.options.polkit" },
+]
+
+# Which terminal emulator the install-mode window opens. "auto" leaves the
+# choice to Noctalia ($TERMINAL, then PATH discovery); naming one here launches
+# it directly, so the choice holds no matter what the shell would have picked.
+[[setting]]
+key            = "terminal_emulator"
+type           = "select"
+label_key      = "settings.terminal_emulator.label"
+description_key = "settings.terminal_emulator.description"
+default        = "auto"
+options = [
+  { value = "auto", label_key = "settings.terminal_emulator.options.auto" },
+  { value = "alacritty", label_key = "settings.terminal_emulator.options.alacritty" },
+  { value = "foot", label_key = "settings.terminal_emulator.options.foot" },
+  { value = "kitty", label_key = "settings.terminal_emulator.options.kitty" },
+  { value = "wezterm", label_key = "settings.terminal_emulator.options.wezterm" },
+  { value = "gnome-terminal", label_key = "settings.terminal_emulator.options.gnome_terminal" },
+  { value = "konsole", label_key = "settings.terminal_emulator.options.konsole" },
+  { value = "xfce4-terminal", label_key = "settings.terminal_emulator.options.xfce4_terminal" },
+  { value = "terminator", label_key = "settings.terminal_emulator.options.terminator" },
+  { value = "tilix", label_key = "settings.terminal_emulator.options.tilix" },
+  { value = "xterm", label_key = "settings.terminal_emulator.options.xterm" },
+  { value = "urxvt", label_key = "settings.terminal_emulator.options.urxvt" },
+  { value = "st", label_key = "settings.terminal_emulator.options.st" },
+]
+
+# Removing a package can cascade to its dependencies, so the action opens a
+# confirmation step in the launcher first.
+[[setting]]
+key            = "confirm_remove"
+type           = "bool"
+label_key      = "settings.confirm_remove.label"
+description_key = "settings.confirm_remove.description"
+default        = true
+
+# --- Index -----------------------------------------------------------------
+#
+# The index is rebuilt automatically when /var/lib/pacman/sync/*.db or
+# /var/lib/pacman/local is newer than the index file, so this is only a
+# belt-and-braces ceiling on how long an index may live.
+[[setting]]
+key            = "index_max_age_hours"
+type           = "int"
+label_key      = "settings.index_max_age_hours.label"
+description_key = "settings.index_max_age_hours.description"
+default        = 24
+min            = 1
+max            = 720
+advanced       = true
+
+# Off by default: installing a polkit rule writes to /etc/polkit-1/rules.d, so
+# it is offered as an explicit action row instead of being done silently.
+[[setting]]
+key            = "offer_polkit_rule"
+type           = "bool"
+label_key      = "settings.offer_polkit_rule.label"
+description_key = "settings.offer_polkit_rule.description"
+default        = false
+advanced       = true
+
+# --- Entries ---------------------------------------------------------------
+#
+# The service owns the index and every privileged process: it is the only entry
+# that spawns pacman for writing, and the only one that may serialize
+# transactions.
+[[service]]
+id    = "index"
+entry = "service.luau"
+
+# The launcher provider. debounce_ms 120 keeps a fast typist from queueing a
+# scan per keystroke; AUR requests additionally drop superseded answers.
+[[launcher_provider]]
+id                       = "pkg"
+entry                    = "provider.luau"
+prefix                   = "pkg"
+glyph                    = "package"
+debounce_ms              = 120
+include_in_global_search = false
+
+# Result groups, in the order the category filter offers them.
+[[launcher_provider.category]]
+label = "Repositories"
+glyph = "package"
+
+[[launcher_provider.category]]
+label = "AUR"
+glyph = "world-download"
+
+[[launcher_provider.category]]
+label = "Installed"
+glyph = "check"
+
+[[launcher_provider.category]]
+label = "Actions"
+glyph = "settings"

@@ -1,0 +1,179 @@
+{
+  "settings": {
+    "search_engine": {
+      "label": "Search engine",
+      "description": "How repository packages are searched. fzf is the fuzzy matcher and finds more for the same typing; grep is a substring match and is only used when fzf is not installed.",
+      "options": {
+        "auto": "Automatic (fzf when available)",
+        "fzf": "fzf (fuzzy)",
+        "grep": "grep (substring)"
+      }
+    },
+    "result_limit": {
+      "label": "Results per query",
+      "description": "How many package rows the launcher shows. Each result is a fuzzy match, so a short term matches a lot."
+    },
+    "aur_enabled": {
+      "label": "Search the AUR",
+      "description": "Query aur.archlinux.org for packages that are not in your repositories. Needs a network connection; repository search works without one."
+    },
+    "aur_helper": {
+      "label": "AUR helper",
+      "description": "The helper that builds and installs AUR packages. Automatic picks paru, then yay. With no helper, AUR packages are searchable but cannot be installed from here.",
+      "options": {
+        "auto": "Automatic (paru, then yay)",
+        "paru": "paru",
+        "yay": "yay",
+        "off": "None (search only)"
+      }
+    },
+    "install_mode": {
+      "label": "How to authenticate",
+      "description": "Terminal opens a window in your terminal emulator and runs the command with sudo, which is also the way to read a PKGBUILD before it is built. Polkit asks for your password in Noctalia's own dialog instead and runs the transaction out of sight.",
+      "options": {
+        "polkit": "Polkit dialog",
+        "terminal": "Terminal window"
+      }
+    },
+    "terminal_emulator": {
+      "label": "Terminal emulator",
+      "description": "Which terminal opens for installs and removals when \"Terminal window\" is selected. Automatic uses Noctalia's own default ($TERMINAL, then the first of the common emulators on your PATH); naming one launches it directly.",
+      "options": {
+        "auto": "Automatic",
+        "alacritty": "Alacritty",
+        "foot": "foot",
+        "kitty": "Kitty",
+        "wezterm": "WezTerm",
+        "gnome_terminal": "GNOME Terminal",
+        "konsole": "Konsole",
+        "xfce4_terminal": "Xfce Terminal",
+        "terminator": "Terminator",
+        "tilix": "Tilix",
+        "xterm": "xterm",
+        "urxvt": "rxvt-unicode (urxvt)",
+        "st": "st (simple terminal)"
+      }
+    },
+    "confirm_remove": {
+      "label": "Confirm before removing",
+      "description": "Show what a removal would affect before running it. Removals can cascade to packages that depended on this one."
+    },
+    "index_max_age_hours": {
+      "label": "Rebuild the index at least this often",
+      "description": "The index is already rebuilt whenever your package databases change. This is only an upper bound on how stale it may get."
+    },
+    "offer_polkit_rule": {
+      "label": "Offer to install a polkit rule",
+      "description": "Adds an action that installs a rule letting Noctalia's polkit agent authorise pacman without a password prompt. It writes to /etc/polkit-1/rules.d and is never done without being asked for."
+    }
+  },
+  "rows": {
+    "index_building": "Building the package index…",
+    "index_ready": {
+      "one": "{count} package indexed",
+      "other": "{count} packages indexed"
+    },
+    "index_no_descriptions": "names only",
+    "landing_hint": "Type to search your repositories and the AUR",
+    "landing_installed": "Installed packages",
+    "landing_installed_sub": "Search what is already on this machine",
+    "landing_aur": "AUR packages",
+    "landing_aur_sub": "Search the AUR only",
+    "landing_rebuild": "Rebuild the package index",
+    "landing_rebuild_sub": "Re-read every repository database",
+    "landing_polkit": "Install the polkit rule",
+    "landing_polkit_sub": "Authorise pacman through Noctalia's dialog",
+    "landing_type_to_search": "Type to search",
+    "searching": "Searching…",
+    "nothing": "No package matches",
+    "nothing_aur": "No AUR package matches",
+    "nothing_aur_sub": "Try fewer characters or a different spelling",
+    "nothing_installed": "No installed package matches",
+    "aur_needs_more": "Type at least {min} characters to search the AUR",
+    "aur_needs_more_sub": "The AUR refuses shorter searches; repository search has no such limit",
+    "loading": "Loading…",
+    "loading_sub": "Asking pacman, then the AUR",
+    "not_found": "{name} is in neither your repositories nor the AUR",
+    "not_found_sub": "Check the spelling",
+    "description": "Description",
+    "available_in": "Available in {repo}",
+    "architecture": "Architecture",
+    "licenses": "Licences",
+    "groups": "Groups",
+    "installed_size": "Installed size",
+    "download_size": "Download size",
+    "depends_on": "Depends on",
+    "optional_deps": "Optional dependencies",
+    "provides": "Provides",
+    "conflicts": "Conflicts with",
+    "required_by": {
+      "one": "Required by {count} package",
+      "other": "Required by {count} packages"
+    },
+    "more_items": " (+{count})",
+    "packager": "Packager",
+    "build_date": "Build date",
+    "validated_by": "Signature",
+    "install_reason": "Install reason",
+    "install_date": "Install date",
+    "homepage": "Homepage",
+    "votes": "Votes: {count}",
+    "votes_label": "Votes",
+    "popularity": "Pop: {value}",
+    "popularity_label": "Pop",
+    "maintainer": "Maintainer",
+    "out_of_date": "Out of date",
+    "out_of_date_sub": "A newer version exists in the repositories",
+    "orphan": "orphan",
+    "orphan_short": "orphan (no maintainer)",
+    "repositories": "repositories",
+    "installed": "installed",
+    "install": "Install {name}",
+    "install_sub": "From {source}",
+    "reinstall": "Reinstall {name}",
+    "reinstall_sub": "Reinstall this version",
+    "remove": "Remove {name}",
+    "remove_sub": {
+      "one": "{count} package depends on it",
+      "other": "{count} packages depend on it"
+    },
+    "confirm_remove_title": "Remove {name}?",
+    "confirm_remove_action": "Remove it",
+    "confirm_remove_sub": "Runs pacman -R through your authentication method",
+    "confirm_cancel": "Keep it",
+    "confirm_cancel_sub": "Go back to the package",
+    "open_page": "Open the package page",
+    "copy_name": "Copy the package name",
+    "copied": "Copied {name}",
+    "open_log": "Open the last pacman log",
+    "open_failed": "Could not open that with xdg-open",
+    "last_failed": "The last transaction on {name} failed",
+    "last_failed_sub": "Open the log to see what pacman said",
+    "no_aur_helper": "No AUR helper found",
+    "no_aur_helper_sub": "Install paru or yay, or set the AUR helper to None to hide this"
+  },
+  "service": {
+    "build_failed": "Could not build the package index (step {step})",
+    "transaction_started": "Running {name}…",
+    "transaction_succeeded": "{name} finished",
+    "transaction_failed": "{name} failed",
+    "transaction_timeout": "Gave up waiting for {name}",
+    "transaction_busy": "{name} is still running; wait for it to finish",
+    "transaction_refused": "Noctalia would not start the transaction",
+    "no_aur_helper": "No AUR helper found (paru or yay)",
+    "terminal_opened": "Running {name} in a terminal window",
+    "terminal_unavailable": "No terminal is available; install a terminal emulator or switch authentication to the polkit dialog",
+    "terminal_emulator_missing": "{emulator} is not installed; pick another terminal or set it to Automatic",
+    "polkit_rule_present": "The polkit rule is already installed",
+    "polkit_rule_missing": "This plugin ships no polkit rule"
+  },
+  "aur": {
+    "term_too_short": "The AUR needs at least {min} characters",
+    "http_error": "The AUR answered with status {status}",
+    "empty_response": "The AUR returned an empty answer",
+    "response_too_large": "That search is too broad ({size} of results); type something more specific",
+    "bad_json": "Could not read the AUR's answer",
+    "server_error": "The AUR said: {message}",
+    "no_results": "No such package in the AUR"
+  }
+}

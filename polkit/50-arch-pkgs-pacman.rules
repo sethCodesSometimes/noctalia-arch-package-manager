@@ -1,0 +1,34 @@
+/* No polkit password per pacman invocation.
+ *
+ * Noctalia runs its own polkit agent, so `pkexec pacman …` from this plugin
+ * would otherwise ask for a password on every install and every removal. This
+ * rule caches one successful authentication for about five minutes, the same
+ * idea as sudo's timestamp, so a sequence of installs is one prompt.
+ *
+ * It is deliberately narrow:
+ *
+ *   - only org.freedesktop.policykit.exec, i.e. only pkexec;
+ *   - only /usr/bin/pacman, so nothing else can borrow the cached credential;
+ *   - only an active local session of a wheel member.
+ *
+ * AUR helpers are not covered: `paru --sudo pkexec pacman …` also ends up here
+ * for the pacman steps, which is exactly the case this rule is for, but the
+ * makepkg build itself runs unprivileged and needs no rule.
+ *
+ * Installing this file is optional. Noctalia works without it — you just get a
+ * password prompt per transaction — so the plugin only offers it as an explicit
+ * action rather than doing it behind your back.
+ *
+ * Install (root required):
+ *   sudo install -Dm644 polkit/50-arch-pkgs-pacman.rules /etc/polkit-1/rules.d/50-arch-pkgs-pacman.rules
+ * Remove:
+ *   sudo rm /etc/polkit-1/rules.d/50-arch-pkgs-pacman.rules
+ */
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.policykit.exec" &&
+        action.lookup("program") == "/usr/bin/pacman" &&
+        subject.active && subject.local &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.AUTH_ADMIN_KEEP;
+    }
+});
